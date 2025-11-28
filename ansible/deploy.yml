@@ -1,0 +1,52 @@
+---
+- name: Deploy Expense Management System
+  hosts: webservers
+  become: yes
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+
+    - name: Install Docker
+      apt:
+        name: docker.io
+        state: present
+
+    - name: Install Docker Compose
+      apt:
+        name: docker-compose
+        state: present
+
+    - name: Create app directory
+      file:
+        path: /home/ubuntu/expense-management-system
+        state: directory
+        mode: '0755'
+
+    - name: Install rsync
+      apt:
+        name: rsync
+        state: present
+
+    - name: Copy project files
+      synchronize:
+        src: "{{ playbook_dir }}/../"
+        dest: /home/ubuntu/expense-management-system/
+        rsync_opts:
+          - "--exclude=node_modules"
+          - "--exclude=target"
+          - "--exclude=.git"
+          - "--exclude=.mvn"
+          - "--exclude=.idea"
+          - "--exclude=ansible"
+
+    - name: Create .env file
+      copy:
+        dest: /home/ubuntu/expense-management-system/.env
+        content: |
+          VITE_API_BASE_URL=http://65.2.129.72:5000/api
+
+    - name: Run Docker Compose
+      command: docker-compose up -d --build
+      args:
+        chdir: /home/ubuntu/expense-management-system
